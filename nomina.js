@@ -2,10 +2,10 @@
    Se guarda en el dispositivo y en el documento privado de Firebase (campo "nomina"). */
 (function () {
   const LS = 'juquila_nomina_v1';
-  const SECS = ['emp', 'pago', 'asis', 'gas', 'hist'];
-  let D = { emp: {}, pago: {}, asis: {}, gas: {}, hist: {} };
+  const SECS = ['emp', 'pago', 'asis', 'gas', 'hist', 'inv'];
+  let D = { emp: {}, pago: {}, asis: {}, gas: {}, hist: {}, inv: {} };
   try { Object.assign(D, JSON.parse(localStorage.getItem(LS) || '{}')); } catch (e) {}
-  let semana = 0, rango = 'semana';
+  let semana = 0;
 
   const $ = (id) => document.getElementById(id);
   const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -56,7 +56,7 @@
         return `<td class="p-1 text-center"><button type="button" onclick="Nomina.marcar('${k}')" class="w-10 h-10 rounded-lg border font-black ${color}" aria-label="${esc(e.name)} ${corto(d)}">${v === 1 ? '✓' : v === 0.5 ? '½' : '·'}</button></td>`;
       }).join('');
       const pago = (D.pago[e.id] || {}).v || 0; totalPagar += n * pago;
-      return `<tr class="border-t border-slate-800"><td class="p-2 min-w-[140px]"><b class="text-white block">${esc(e.name)}</b><span class="text-slate-500 text-[11px]">${esc(e.role)}</span>${e.fijo ? '' : ` <button type="button" onclick="Nomina.quitarEmpleado('${e.id}')" class="text-rose-400 text-[11px] ml-1">Quitar</button>`}${Object.entries(D.hist).filter(([, h]) => h.emp === e.id && !h.del).sort((a, b) => b[1].t - a[1].t).map(([id, h]) => `<span class="mt-1 flex items-center gap-2 whitespace-nowrap"><b class="text-emerald-400">Pagado ${dinero(h.total)}</b><span class="text-slate-500 text-[11px]">${h.day.slice(8)}/${h.day.slice(5, 7)}</span><button type="button" onclick="Nomina.borrarPago('${id}')" class="text-rose-400 text-[11px] font-bold">Borrar</button></span>`).join('')}</td>${celdas}
+      return `<tr class="border-t border-slate-800"><td class="p-2 min-w-[140px]"><b class="text-white block">${esc(e.name)}</b><span class="text-slate-500 text-[11px]">${esc(e.role)}</span>${e.fijo ? '' : ` <button type="button" onclick="Nomina.quitarEmpleado('${e.id}')" class="text-rose-400 text-[11px] ml-1">Quitar</button>`}${Object.entries(D.hist).filter(([, h]) => h.emp === e.id && !h.del && !h.oculto).sort((a, b) => b[1].t - a[1].t).map(([id, h]) => `<span class="mt-1 flex items-center gap-2 whitespace-nowrap"><b class="text-emerald-400">Pagado ${dinero(h.total)}</b><span class="text-slate-500 text-[11px]">${h.day.slice(8)}/${h.day.slice(5, 7)}</span><button type="button" onclick="Nomina.borrarPago('${id}')" class="text-rose-400 text-[11px] font-bold">Borrar</button></span>`).join('')}</td>${celdas}
         <td class="p-2 text-center font-black text-amber-400">${n}</td>
         <td class="p-1"><input type="number" min="0" inputmode="decimal" value="${pago || ''}" placeholder="$" onchange="Nomina.sueldo('${e.id}', this.value)" class="${INPUT} w-24" aria-label="Pago por día de ${esc(e.name)}"></td>
         <td class="p-2 text-right font-black text-emerald-400">${dinero(n * pago)}</td>
@@ -85,54 +85,78 @@
       </div>
       <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4 space-y-2 text-xs">
         <h3 class="font-bold text-white text-base">Pagos hechos</h3>
-        ${Object.entries(D.hist).filter(([, h]) => !h.del).sort((a, b) => b[1].t - a[1].t).slice(0, 30).map(([id, h]) => `<div class="flex items-center justify-between gap-2 rounded-lg bg-slate-950/70 border border-slate-800 px-3 py-2"><span><b class="text-slate-200">${esc(h.name)}</b><span class="block text-[11px] text-slate-500">${h.day}, ${h.dias} día(s)</span></span><span class="flex items-center gap-3"><b class="text-emerald-400">${dinero(h.total)}</b><button type="button" onclick="Nomina.deshacer('${id}')" class="text-slate-500 hover:text-amber-400">Deshacer</button><button type="button" onclick="Nomina.borrarPago('${id}')" class="text-rose-400 hover:text-rose-300">Borrar</button></span></div>`).join('') || '<p class="text-slate-500">Todavía no hay pagos.</p>'}
+        ${Object.entries(D.hist).filter(([, h]) => !h.del && !h.oculto).sort((a, b) => b[1].t - a[1].t).slice(0, 30).map(([id, h]) => `<div class="flex items-center justify-between gap-2 rounded-lg bg-slate-950/70 border border-slate-800 px-3 py-2"><span><b class="text-slate-200">${esc(h.name)}</b><span class="block text-[11px] text-slate-500">${h.day}, ${h.dias} día(s)</span></span><span class="flex items-center gap-3"><b class="text-emerald-400">${dinero(h.total)}</b><button type="button" onclick="Nomina.deshacer('${id}')" class="text-slate-500 hover:text-amber-400">Deshacer</button><button type="button" onclick="Nomina.borrarPago('${id}')" class="text-rose-400 hover:text-rose-300">Borrar</button></span></div>`).join('') || '<p class="text-slate-500">Todavía no hay pagos.</p>'}
       </div>`;
   }
 
-  function listaGastos() {
-    const hoy = key(new Date());
-    const desde = rango === 'hoy' ? hoy : rango === 'semana' ? (() => { const s = semana; semana = 0; const d = key(diasSemana()[0]); semana = s; return d; })() : rango === 'mes' ? hoy.slice(0, 8) + '01' : '';
-    const l = Object.entries(D.gas).filter(([, g]) => !g.del).map(([id, g]) => ({ id, day: g.day, c: g.c, a: g.a }));
-    // Gastos anotados en Caja (salieron del dinero de la caja)
-    Object.keys(storeConfig.cashCount || {}).forEach((day) => ccExpensesOf(day).forEach((g, i) => l.push({ day, c: g.c, a: ccNum(g.a), caja: i })));
-    return l.filter((g) => g.day >= desde).sort((a, b) => b.day.localeCompare(a.day));
+  // ---- Inventario de bebidas ----
+  const bebidas = () => (catalog || []).filter((p) => isDrinkItem({ sku: p.sku }));
+  const sumaSku = (items, sku) => (items || []).reduce((t, i) => t + (i.sku === sku ? i.qty : 0), 0);
+  const enMesas = (sku) => (tables || []).reduce((t, m) => t + sumaSku(m.items, sku), 0);
+  function existencia(sku) {
+    const x = D.inv[sku];
+    const vendidas = (salesHistory || []).filter((s) => s.closedAt > x.desde).reduce((t, s) => t + sumaSku(s.items, sku), 0);
+    return x.base - vendidas - enMesas(sku);
   }
-  function pintarGastos() {
-    const box = $('admin-sub-gastos'); if (!box) return;
-    const l = listaGastos(), total = l.reduce((t, g) => t + g.a, 0);
-    const chips = [['hoy', 'Hoy'], ['semana', 'Esta semana'], ['mes', 'Este mes'], ['todo', 'Todo']]
-      .map(([k, t]) => `<button type="button" onclick="Nomina.rango('${k}')" class="${rango === k ? BTN : BTN2}">${t}</button>`).join('');
-    box.innerHTML = `
-      <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4 space-y-3">
-        <h3 class="font-bold text-white text-base">Anotar gasto</h3>
-        <div class="flex flex-wrap gap-2">
-          <input type="date" id="gas-dia" value="${key(new Date())}" class="${INPUT}" aria-label="Fecha">
-          <input id="gas-concepto" list="gas-sugeridos" maxlength="40" placeholder="¿Qué se compró? (ej. Coca-Cola)" class="${INPUT} flex-1 min-w-[200px]">
-          <datalist id="gas-sugeridos"><option>Coca-Cola</option><option>Refrescos</option><option>Cerveza</option><option>Hielo</option><option>Gas</option><option>Tortillas</option><option>Verduras</option><option>Carne</option><option>Mariscos</option></datalist>
-          <input type="number" id="gas-monto" min="0" step="0.01" inputmode="decimal" placeholder="Monto $" class="${INPUT} w-32">
-          <button type="button" onclick="Nomina.agregarGasto()" class="${BTN}">Guardar gasto</button>
-        </div>
-        <label class="flex items-center gap-2 text-xs text-slate-300"><input type="checkbox" id="gas-caja"> Se pagó con dinero de la caja (se descuenta en el cuadre de ese día)</label>
-      </div>
-      <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4 space-y-3">
-        <div class="flex flex-wrap gap-2">${chips}</div>
-        <p class="text-sm text-white">Total gastado: <b class="text-rose-300">${dinero(total)}</b></p>
-        <div class="space-y-1.5 text-xs">${l.map((g) => `<div class="flex items-center justify-between gap-2 rounded-lg bg-slate-950/70 border border-slate-800 px-3 py-2">
-          <span class="min-w-0"><b class="text-slate-200">${esc(g.c)}</b><span class="block text-[11px] text-slate-500">${g.day}${g.caja !== undefined ? ', de la caja' : ''}</span></span>
-          <span class="flex items-center gap-3 shrink-0"><b class="text-rose-300">${dinero(g.a)}</b><button type="button" onclick="Nomina.borrarGasto('${g.caja !== undefined ? '' : g.id}','${g.day}',${g.caja !== undefined ? g.caja : -1})" class="text-slate-500 hover:text-rose-400">Borrar</button></span></div>`).join('') || '<p class="text-slate-500">No hay gastos en este periodo.</p>'}</div>
-      </div>`;
+  const pocas = () => bebidas().filter((p) => D.inv[p.sku] && !D.inv[p.sku].del && existencia(p.sku) <= D.inv[p.sku].min);
+  const avisadas = {};
+  function revisarInventario() {
+    if (typeof isAdminUnlocked === 'undefined' || !isAdminUnlocked) return;
+    const bajas = pocas();
+    Object.keys(avisadas).forEach((s) => { if (!bajas.some((p) => p.sku === s)) delete avisadas[s]; });
+    bajas.forEach((p) => { if (!avisadas[p.sku]) { avisadas[p.sku] = 1; aviso('Quedan pocas: ' + p.name + ' (' + existencia(p.sku) + ')', 'warning'); } });
+  }
+  setInterval(() => { try { revisarInventario(); } catch (e) {} }, 30000);
+  // ---- Cliente: tiempo aproximado ----
+  function espera(table) {
+    const act = (table.kitchen || []).filter((k) => k.kind !== 'cancel' && (k.status === 'new' || k.status === 'cooking') && k.items.some((i) => !isDrinkItem(i)));
+    if (!act.length) return '';
+    const log = ((storeConfig.prepLog) || []).slice(-30);
+    const prom = log.length ? log.reduce((t, x) => t + (x.total || 0), 0) / log.length : 20;
+    const falta = Math.round(prom - Math.min(...act.map((k) => kitchenElapsedMin(k.at))));
+    return `<p class="mt-1">${falta > 2 ? 'Tu comida estará en unos ' + falta + ' minutos' : 'Tu comida estará en unos momentos'}</p>`;
+  }
+
+  // ---- Cocina: total por preparar ----
+  function totalPreparar() {
+    const t = {};
+    const suma = (i) => { if (!isDrinkItem(i) && !i.done && !i.delivered) t[i.name] = (t[i.name] || 0) + i.qty; };
+    allKitchenTickets().filter((x) => x.k.kind !== 'cancel' && (x.k.status === 'new' || x.k.status === 'cooking')).forEach((x) => x.k.items.forEach(suma));
+    if (typeof window.llvPendientes === 'function') window.llvPendientes().forEach(suma);
+    const l = Object.entries(t).sort((a, b) => b[1] - a[1]);
+    return l.length ? `<div class="col-span-full rounded-2xl border border-amber-500/40 bg-slate-900 p-3"><h3 class="text-sm font-black text-white mb-2">Total por preparar</h3><div class="flex flex-wrap gap-2">${l.map(([n, q]) => `<span class="px-3 py-1.5 rounded-xl bg-slate-950 border border-slate-700 text-white text-sm"><b class="text-amber-400 text-lg">${q}</b> ${esc(n)}</span>`).join('')}</div></div>` : '';
   }
 
   // Vuelve a pintar la pestaña abierta, sin borrar lo que se está escribiendo
   function refrescar() {
-    [['admin-sub-asistencia', pintarAsistencia], ['admin-sub-gastos', pintarGastos]].forEach(([id, f]) => {
+    [['admin-sub-asistencia', pintarAsistencia]].forEach(([id, f]) => {
       const el = $(id);
       if (el && !el.classList.contains('hidden') && !(el.contains(document.activeElement) && /INPUT|SELECT/.test(document.activeElement.tagName))) f();
     });
   }
 
   window.Nomina = {
-    pintarAsistencia, pintarGastos,
+    pintarAsistencia, espera, totalPreparar,
+    // Campo de stock en el formulario del Menú (solo bebidas)
+    verStock() {
+      const b = $('catalog-stock-box'); if (b) b.classList.toggle('hidden', !['bebidas', 'cervezas', 'tragos'].includes($('catalog-category').value));
+    },
+    cargarStock(sku) {
+      const i = $('catalog-stock'), m = $('catalog-stock-min'); if (!i || !m) return;
+      const x = sku && D.inv[sku] && !D.inv[sku].del ? D.inv[sku] : null;
+      i.value = i.dataset.antes = x ? String(Math.max(0, existencia(sku))) : '';
+      m.value = m.dataset.antes = x ? String(x.min) : '';
+      this.verStock();
+    },
+    guardarStock(sku) {
+      const i = $('catalog-stock'), m = $('catalog-stock-min'); if (!i || !m || !isDrinkItem({ sku })) return;
+      // Solo se guarda si se cambió algo, para no pisar las ventas hechas mientras editabas
+      if (i.value === (i.dataset.antes || '') && m.value === (m.dataset.antes || '')) return;
+      const x = D.inv[sku] && !D.inv[sku].del ? D.inv[sku] : null;
+      const min = m.value === '' ? (x ? x.min : 6) : Math.max(0, parseInt(m.value, 10) || 0);
+      if (i.value !== (i.dataset.antes || '') && i.value !== '') poner('inv', sku, { base: Math.max(0, parseInt(i.value, 10) || 0) + enMesas(sku), desde: new Date().toISOString(), min });
+      else if (x) poner('inv', sku, { base: x.base, desde: x.desde, min });
+    },
     desdeNube(remoto) {
       const r = remoto || {}, pendientes = {};
       SECS.forEach((s) => {
@@ -156,7 +180,7 @@
     borrarPago(pid) {
       if (!confirm('¿Borrar este pago? Desaparece de la lista y se quitan sus días en gris. No se puede deshacer.')) return;
       Object.entries(D.asis).filter(([, x]) => x.p === pid).forEach(([k]) => poner('asis', k, { v: 0 }));
-      poner('hist', pid, Object.assign({}, D.hist[pid], { del: true })); pintarAsistencia();
+      poner('hist', pid, Object.assign({}, D.hist[pid], { oculto: true })); pintarAsistencia();
     },
     deshacer(pid) {
       if (!confirm('¿Deshacer este pago? Sus días vuelven a quedar por pagar.')) return;
@@ -174,20 +198,6 @@
     quitarEmpleado(id) {
       if (!confirm('¿Quitar a este empleado de la lista?')) return;
       poner('emp', id, Object.assign({}, D.emp[id], { del: true })); pintarAsistencia();
-    },
-    rango(r) { rango = r; pintarGastos(); },
-    agregarGasto() {
-      const day = $('gas-dia').value, c = $('gas-concepto').value.trim(), a = Math.round((parseFloat($('gas-monto').value) || 0) * 100) / 100;
-      if (!day || !c || !(a > 0)) return aviso('Pon la fecha, qué se compró y el monto', 'warning');
-      if ($('gas-caja').checked) ccSaveExpenses(day, ccExpensesOf(day).concat({ c, a, at: new Date().toISOString() }));
-      else poner('gas', 'g' + Date.now().toString(36), { day, c, a });
-      aviso('Gasto guardado', 'success'); pintarGastos();
-    },
-    borrarGasto(id, day, i) {
-      if (!confirm('¿Borrar este gasto?')) return;
-      if (i >= 0) { const ex = ccExpensesOf(day).slice(); ex.splice(i, 1); ccSaveExpenses(day, ex); }
-      else poner('gas', id, Object.assign({}, D.gas[id], { del: true }));
-      pintarGastos();
     }
   };
 })();

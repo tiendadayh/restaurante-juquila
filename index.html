@@ -399,12 +399,6 @@ html.llevar #theme-toggle{display:none}
                     <button onclick="setAdminSubtab('reports')" id="admin-nav-reports" class="px-3.5 py-2 rounded-xl text-xs font-bold text-slate-400 hover:text-white whitespace-nowrap">
                         <i class="fa-solid fa-chart-line mr-1.5"></i> Caja
                     </button>
-                    <button onclick="setAdminSubtab('asistencia')" id="admin-nav-asistencia" class="px-3.5 py-2 rounded-xl text-xs font-bold text-slate-400 hover:text-white whitespace-nowrap">
-                        <i class="fa-solid fa-calendar-check mr-1.5"></i> Días trabajados
-                    </button>
-                    <button onclick="setAdminSubtab('gastos')" id="admin-nav-gastos" class="px-3.5 py-2 rounded-xl text-xs font-bold text-slate-400 hover:text-white whitespace-nowrap">
-                        <i class="fa-solid fa-receipt mr-1.5"></i> Gastos
-                    </button>
                     <button onclick="setAdminSubtab('cloud-sync')" id="admin-nav-cloud-sync" class="px-3.5 py-2 rounded-xl text-xs font-bold text-slate-400 hover:text-white whitespace-nowrap">
                         <i class="fa-solid fa-cloud mr-1.5"></i> Nube
                     </button>
@@ -598,7 +592,7 @@ html.llevar #theme-toggle{display:none}
                                 </div>
                                 <div>
                                     <label class="block text-slate-300 font-semibold mb-1">Categoría</label>
-                                    <select id="catalog-category" class="w-full bg-slate-950 border border-slate-700 rounded-xl p-2.5 text-white focus:outline-none focus:border-orange-500">
+                                    <select id="catalog-category" onchange="window.Nomina && Nomina.verStock()" class="w-full bg-slate-950 border border-slate-700 rounded-xl p-2.5 text-white focus:outline-none focus:border-orange-500">
 <option value="platillos">Platillos</option>
                                         <option value="temporada">Especiales de Temporada</option>
                                         <option value="mariscos">Mariscos</option>
@@ -609,6 +603,12 @@ html.llevar #theme-toggle{display:none}
                                         <option value="cervezas">Cervezas</option>
                                         <option value="tragos">Piña Colada y Azulitos</option>
                                     </select>
+                                </div>
+                                <div id="catalog-stock-box" class="hidden sm:col-span-3 grid grid-cols-2 gap-3">
+                                    <div><label class="block text-slate-300 font-semibold mb-1">Piezas en stock</label>
+                                        <input type="number" min="0" step="1" inputmode="numeric" id="catalog-stock" placeholder="Ej. 24" class="w-full bg-slate-950 border border-slate-700 rounded-xl p-2.5 text-white focus:outline-none focus:border-orange-500"></div>
+                                    <div><label class="block text-slate-300 font-semibold mb-1">Avisar cuando queden</label>
+                                        <input type="number" min="0" step="1" inputmode="numeric" id="catalog-stock-min" placeholder="6" class="w-full bg-slate-950 border border-slate-700 rounded-xl p-2.5 text-white focus:outline-none focus:border-orange-500"></div>
                                 </div>
                                 <!-- La disponibilidad se cambia desde la lista del menú; aquí solo se conserva la que ya tiene el platillo (nuevo = disponible) -->
                                 <input type="hidden" id="catalog-available" value="true">
@@ -1013,10 +1013,13 @@ html.llevar #theme-toggle{display:none}
                         <div id="sales-history-foot" class="px-4 py-3 border-t border-slate-800 bg-slate-950/60 flex flex-wrap items-center justify-between gap-2 text-xs"></div>
                     </div>
 
+                    <div id="admin-sub-asistencia" class="space-y-4"></div>
                 </div>
 
-                <div id="admin-sub-asistencia" class="hidden space-y-4"></div>
-                <div id="admin-sub-gastos" class="hidden space-y-4"></div>
+                
+                
+                
+                
 
                 <!-- SUB-VISTA 7: RESPALDO Y SINCRONIZACIÓN EN LA NUBE (FIREBASE) -->
                 <div id="admin-sub-cloud-sync" class="hidden space-y-6">

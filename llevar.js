@@ -948,6 +948,12 @@ html.llevar,html.llevar body{overflow:auto!important;height:auto!important}
         };
         window.llvKitchenDone = function (id) { var o = orders.find(function (x) { return x._id === id; }); if (!o || o.status !== 'preparando') return; window.llvSet(id, 'cocinado'); try { playUiSound('confirm'); } catch (e) {} };
         // Cocina: los pedidos de la web (ya aceptados por el admin) salen en las MISMAS columnas que los de mesa
+        window.llvPendientes = function () {
+            return orders.filter(function (o) { return o.status === 'cocina' || o.status === 'preparando'; }).reduce(function (l, o) {
+                var tk = ticksGet(o._id);
+                return l.concat((o.items || []).filter(function (i, ix) { return tk.indexOf(ix) < 0; }));
+            }, []);
+        };
         window.llvKitchenCards = function (colKey) {
             var map = { cocina: 'new', preparando: 'cooking', cocinado: 'ready', listo: 'ready' };
             var seq = (typeof storeConfig !== 'undefined' && storeConfig.webSeq) || {};

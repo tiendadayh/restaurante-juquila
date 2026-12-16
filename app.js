@@ -833,6 +833,7 @@
                     </div>`;
             }).join('');
             board.insertAdjacentHTML('beforeend', pickedUpHtml());
+            if (window.Nomina) board.insertAdjacentHTML('afterbegin', Nomina.totalPreparar());
             try { kitchenLateAlert(all); } catch (e) {}
         }
         // Aviso (una sola vez por pedido) cuando un pedido cruza los 20 minutos
@@ -999,7 +1000,7 @@
             const good = step >= 3;
             const cls = good ? 'bg-emerald-500/15 border-emerald-500/40 text-emerald-200' : 'bg-orange-500/10 border-orange-500/30 text-orange-200';
             const segs = labels.map((lb, i) => `<div><div class="h-1.5 rounded-full ${i + 1 <= step ? (good ? 'bg-emerald-400' : 'bg-orange-400') : 'bg-slate-700'} ${i + 1 === step && step < 4 ? 'animate-pulse' : ''}"></div><p class="text-[9px] mt-1 text-center font-bold ${i + 1 <= step ? 'text-slate-200' : 'text-slate-600'}">${lb}</p></div>`).join('');
-            return `<div class="border rounded-2xl p-3 text-xs font-bold ${cls}"><p class="text-[10px] uppercase tracking-wider opacity-70 mb-1">Seguimiento de tu pedido</p><p>${msgs[step]}</p>${anyReady && step < 3 ? '<p class="mt-1 text-emerald-300">🍽️ Ya hay platillos listos, enseguida te los llevan</p>' : ''}<div class="grid grid-cols-4 gap-1.5 mt-3">${segs}</div></div>`;
+            return `<div class="border rounded-2xl p-3 text-xs font-bold ${cls}"><p class="text-[10px] uppercase tracking-wider opacity-70 mb-1">Seguimiento de tu pedido</p><p>${msgs[step]}</p>${window.Nomina ? Nomina.espera(table) : ''}${anyReady && step < 3 ? '<p class="mt-1 text-emerald-300">🍽️ Ya hay platillos listos, enseguida te los llevan</p>' : ''}<div class="grid grid-cols-4 gap-1.5 mt-3">${segs}</div></div>`;
         }
         function customerTicketBtnHtml(table) {
             if (!table || table.items.length === 0) return '';
@@ -1699,7 +1700,7 @@
             banner.classList.remove('hidden');
             const billChips = payingTables.map(t => `
                 <button onclick="switchRole('waitress'); selectWaitressTable(${t.id})" class="px-2.5 py-1 rounded-lg bg-purple-600 hover:bg-purple-500 text-white font-bold text-[11px] flex items-center gap-1.5 shadow">
-                    <span>🧾 ${t.name}</span>
+                    <span>🧾 ${t.name}${t.payMethod ? (t.payMethod === 'Transferencia' ? ' · transferencia' : ' · efectivo') : ''}</span>
                     <span class="text-[10px] text-purple-100">(${t.waiter})</span>
                 </button>
             `).join('');
@@ -4698,7 +4699,7 @@
 
         // --- MODO 2: ADMIN SUB-PESTAÑAS ---
         function setAdminSubtab(sub) {
-            const subtabs = ['live-monitor', 'manage-tables', 'manage-staff', 'manage-catalog', 'print-menu', 'reports', 'cloud-sync', 'asistencia', 'gastos'];
+            const subtabs = ['live-monitor', 'manage-tables', 'manage-staff', 'manage-catalog', 'print-menu', 'reports', 'cloud-sync'];
             subtabs.forEach(s => {
                 const view = document.getElementById(`admin-sub-${s}`);
                 const btn = document.getElementById(`admin-nav-${s}`);
@@ -4725,8 +4726,7 @@
             }
             if (sub === 'reports') renderAdminReports();
             if (sub === 'cloud-sync') syncCloudConfigInputs();
-            if (sub === 'asistencia' && window.Nomina) Nomina.pintarAsistencia();
-            if (sub === 'gastos' && window.Nomina) Nomina.pintarGastos();
+            if (sub === 'reports' && window.Nomina) Nomina.pintarAsistencia();
         }
 
         function teamCardsHtml() {
@@ -5421,6 +5421,7 @@
                     prod.tag = tag;
                     prod.image = image;
                 }
+                if (prod && window.Nomina) Nomina.guardarStock(prod.sku);
                 showToast(`Platillo ${name} actualizado`, 'success');
             } else {
                 catalog.unshift({
@@ -5434,6 +5435,7 @@
                     tag,
                     image
                 });
+                if (window.Nomina) Nomina.guardarStock(catalog[0].sku);
                 showToast(`¡Platillo ${name} registrado!`, 'success');
             }
 
@@ -5485,6 +5487,7 @@
 
             uploadedBase64Photo = prod.image;
             updateCatalogImagePreview(prod.image);
+            if (window.Nomina) Nomina.cargarStock(prod.sku);
             const form = document.getElementById('catalog-form');
             if (form) form.scrollIntoView({ behavior: 'smooth', block: 'start' });
             showToast(`Editando "${prod.name}": cambia lo que necesites y presiona Guardar`, 'info');
@@ -5508,6 +5511,7 @@
             document.getElementById('catalog-available').value = 'true';
             uploadedBase64Photo = '';
             updateCatalogImagePreview('');
+            if (window.Nomina) Nomina.cargarStock('');
         }
 
         function resetDefaultMenuCatalog() {
@@ -7492,9 +7496,7 @@
                 `;
             } else {
                 footer.innerHTML = `
-                    <button onclick="requestPaymentFromCustomer()" class="w-full py-3 bg-gradient-to-r from-emerald-500 to-teal-600 hover:from-emerald-600 hover:to-teal-700 text-white font-extrabold rounded-2xl text-xs flex items-center justify-center gap-2 shadow-lg shadow-emerald-500/20 active:scale-95 transition-all">
-                        <i class="fa-solid fa-credit-card text-sm"></i> PAGAR LA CUENTA
-                    </button>
+                    <div class="space-y-2"><button onclick="requestPaymentFromCustomer('Efectivo')" class="w-full py-3 bg-emerald-600 hover:bg-emerald-500 text-white font-extrabold rounded-2xl text-xs flex items-center justify-center gap-2"><i class="fa-solid fa-money-bill-wave text-sm"></i> PAGAR EN EFECTIVO</button><button onclick="requestPaymentFromCustomer('Transferencia')" class="w-full py-3 bg-sky-600 hover:bg-sky-500 text-white font-extrabold rounded-2xl text-xs flex items-center justify-center gap-2"><i class="fa-solid fa-building-columns text-sm"></i> PAGAR POR TRANSFERENCIA</button></div>
                 `;
             }
 
@@ -7689,7 +7691,7 @@
             showToast(`Llamado de ${table.name} atendido`, 'success');
         }
 
-        function requestPaymentFromCustomer() {
+        function requestPaymentFromCustomer(method) {
             unlockAudioContextOnce();
             const table = getCustomerTable();
             if (!table) return;
@@ -7700,12 +7702,13 @@
             }
 
             if (customerLockedMesaCode) {
-                setTableStatusRemote(table.id, 'paying');
+                updateTableRemote(table.id, method ? { status: 'paying', payMethod: method } : { status: 'paying' });
                 showToast('¡Listo! Avisamos a tu mesera que quieres pagar', 'success');
                 return;
             }
 
             table.status = 'paying';
+            if (method) table.payMethod = method;
             saveData();
             refreshAllTableViews();
             broadcastBillAlert(table.name, table.waiter);
