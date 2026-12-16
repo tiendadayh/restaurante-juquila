@@ -347,6 +347,7 @@
             isApplyingCloudUpdate = true;
             try {
                 if (Array.isArray(data.staff)) staff = data.staff;
+                if (window.Nomina) Nomina.desdeNube(data.nomina);
                 if (Array.isArray(data.salesHistory) && salesColBroken) {
                     const _ms = mergeCloudSales(data.salesHistory, storeConfig);
                     salesHistory = _ms.list;
@@ -4697,7 +4698,7 @@
 
         // --- MODO 2: ADMIN SUB-PESTAÑAS ---
         function setAdminSubtab(sub) {
-            const subtabs = ['live-monitor', 'manage-tables', 'manage-staff', 'manage-catalog', 'print-menu', 'reports', 'cloud-sync'];
+            const subtabs = ['live-monitor', 'manage-tables', 'manage-staff', 'manage-catalog', 'print-menu', 'reports', 'cloud-sync', 'asistencia', 'gastos'];
             subtabs.forEach(s => {
                 const view = document.getElementById(`admin-sub-${s}`);
                 const btn = document.getElementById(`admin-nav-${s}`);
@@ -4724,6 +4725,8 @@
             }
             if (sub === 'reports') renderAdminReports();
             if (sub === 'cloud-sync') syncCloudConfigInputs();
+            if (sub === 'asistencia' && window.Nomina) Nomina.pintarAsistencia();
+            if (sub === 'gastos' && window.Nomina) Nomina.pintarGastos();
         }
 
         function teamCardsHtml() {
