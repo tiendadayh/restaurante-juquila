@@ -56,7 +56,7 @@
         return `<td class="p-1 text-center"><button type="button" onclick="Nomina.marcar('${k}')" class="w-10 h-10 rounded-lg border font-black ${color}" aria-label="${esc(e.name)} ${corto(d)}">${v === 1 ? '✓' : v === 0.5 ? '½' : '·'}</button></td>`;
       }).join('');
       const pago = (D.pago[e.id] || {}).v || 0; totalPagar += n * pago;
-      return `<tr class="border-t border-slate-800"><td class="p-2 min-w-[140px]"><b class="text-white block">${esc(e.name)}</b><span class="text-slate-500 text-[11px]">${esc(e.role)}</span>${e.fijo ? '' : ` <button type="button" onclick="Nomina.quitarEmpleado('${e.id}')" class="text-rose-400 text-[11px] ml-1">Quitar</button>`}</td>${celdas}
+      return `<tr class="border-t border-slate-800"><td class="p-2 min-w-[140px]"><b class="text-white block">${esc(e.name)}</b><span class="text-slate-500 text-[11px]">${esc(e.role)}</span>${e.fijo ? '' : ` <button type="button" onclick="Nomina.quitarEmpleado('${e.id}')" class="text-rose-400 text-[11px] ml-1">Quitar</button>`}${Object.entries(D.hist).filter(([, h]) => h.emp === e.id && !h.del).sort((a, b) => b[1].t - a[1].t).map(([id, h]) => `<span class="mt-1 flex items-center gap-2 whitespace-nowrap"><b class="text-emerald-400">Pagado ${dinero(h.total)}</b><span class="text-slate-500 text-[11px]">${h.day.slice(8)}/${h.day.slice(5, 7)}</span><button type="button" onclick="Nomina.borrarPago('${id}')" class="text-rose-400 text-[11px] font-bold">Borrar</button></span>`).join('')}</td>${celdas}
         <td class="p-2 text-center font-black text-amber-400">${n}</td>
         <td class="p-1"><input type="number" min="0" inputmode="decimal" value="${pago || ''}" placeholder="$" onchange="Nomina.sueldo('${e.id}', this.value)" class="${INPUT} w-24" aria-label="Pago por día de ${esc(e.name)}"></td>
         <td class="p-2 text-right font-black text-emerald-400">${dinero(n * pago)}</td>
@@ -85,7 +85,7 @@
       </div>
       <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4 space-y-2 text-xs">
         <h3 class="font-bold text-white text-base">Pagos hechos</h3>
-        ${Object.entries(D.hist).filter(([, h]) => !h.del).sort((a, b) => b[1].t - a[1].t).slice(0, 30).map(([id, h]) => `<div class="flex items-center justify-between gap-2 rounded-lg bg-slate-950/70 border border-slate-800 px-3 py-2"><span><b class="text-slate-200">${esc(h.name)}</b><span class="block text-[11px] text-slate-500">${h.day}, ${h.dias} día(s)</span></span><span class="flex items-center gap-3"><b class="text-emerald-400">${dinero(h.total)}</b><button type="button" onclick="Nomina.deshacer('${id}')" class="text-slate-500 hover:text-rose-400">Deshacer</button></span></div>`).join('') || '<p class="text-slate-500">Todavía no hay pagos.</p>'}
+        ${Object.entries(D.hist).filter(([, h]) => !h.del).sort((a, b) => b[1].t - a[1].t).slice(0, 30).map(([id, h]) => `<div class="flex items-center justify-between gap-2 rounded-lg bg-slate-950/70 border border-slate-800 px-3 py-2"><span><b class="text-slate-200">${esc(h.name)}</b><span class="block text-[11px] text-slate-500">${h.day}, ${h.dias} día(s)</span></span><span class="flex items-center gap-3"><b class="text-emerald-400">${dinero(h.total)}</b><button type="button" onclick="Nomina.deshacer('${id}')" class="text-slate-500 hover:text-amber-400">Deshacer</button><button type="button" onclick="Nomina.borrarPago('${id}')" class="text-rose-400 hover:text-rose-300">Borrar</button></span></div>`).join('') || '<p class="text-slate-500">Todavía no hay pagos.</p>'}
       </div>`;
   }
 
@@ -152,6 +152,11 @@
       l.forEach(([k, x]) => poner('asis', k, { v: x.v, p: pid }));
       poner('hist', pid, { emp: id, name: e.name, day: key(new Date()), dias, total });
       aviso('Pago guardado, la cuenta vuelve a 0', 'success'); pintarAsistencia();
+    },
+    borrarPago(pid) {
+      if (!confirm('¿Borrar este pago? Desaparece de la lista y se quitan sus días en gris. No se puede deshacer.')) return;
+      Object.entries(D.asis).filter(([, x]) => x.p === pid).forEach(([k]) => poner('asis', k, { v: 0 }));
+      poner('hist', pid, Object.assign({}, D.hist[pid], { del: true })); pintarAsistencia();
     },
     deshacer(pid) {
       if (!confirm('¿Deshacer este pago? Sus días vuelven a quedar por pagar.')) return;
